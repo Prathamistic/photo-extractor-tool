@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wedding Photo Extractor</title>
+    <style>
+        :root {
+            --color-bg-base: #0f172a;
+            --color-bg-elevated: #020617;
+            --color-bg-surface: #1e293b;
+            --color-text-primary: #f1f5f9;
+            --color-text-secondary: #cbd5e1;
+            --color-primary: #38bdf8;
+            --color-primary-hover: #0ea5e9;
+            --color-success: #22c55e;
+            --color-error: #ef4444;
+            --color-warning: #f59e0b;
+            --color-border: rgba(148, 163, 184, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--color-bg-base);
+            color: var(--color-text-primary);
+            padding: 2rem;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            color: var(--color-primary);
+        }
+
+        .subtitle {
+            color: var(--color-text-secondary);
+            margin-bottom: 2rem;
+            font-size: 0.95rem;
+        }
+
+        .card {
+            background: var(--color-bg-surface);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--color-border);
+        }
+
+        .card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+            color: var(--color-text-primary);
+        }
+
+        .upload-zone {
+            border: 2px dashed var(--color-border);
+            border-radius: 8px;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: var(--color-bg-elevated);
+        }
+
+        .upload-zone:hover {
+            border-color: var(--color-primary);
+            background: rgba(56, 189, 248, 0.05);
+        }
+
+        .upload-zone.dragover {
+            border-color: var(--color-primary);
+            background: rgba(56, 189, 248, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.6;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 1rem;
+            background: var(--color-bg-elevated);
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            color: var(--color-text-primary);
+            font-family: 'Courier New', monospace;
+            font-size: 0.95rem;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--color-primary);
+        }
+
+        .hint {
+            font-size: 0.85rem;
+            color: var(--color-text-secondary);
+            margin-top: 0.5rem;
+        }
+
+        button {
+            background: var(--color-primary);
+            color: var(--color-bg-base);
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        button:hover:not(:disabled) {
+            background: var(--color-primary-hover);
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .progress-container {
+            display: none;
+            margin-top: 1.5rem;
+        }
+
+        .progress-bar-wrapper {
+            background: var(--color-bg-elevated);
+            border-radius: 8px;
+            height: 40px;
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 1rem;
+        }
+
+        .progress-bar {
+            background: linear-gradient(90deg, var(--color-primary), var(--color-success));
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--color-bg-base);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .status-text {
+            color: var(--color-text-secondary);
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .file-count {
+            display: inline-block;
+            background: var(--color-bg-elevated);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .error-report {
+            display: none;
+            margin-top: 1.5rem;
+        }
+
+        .error-item {
+            background: rgba(239, 68, 68, 0.1);
+            border-left: 3px solid var(--color-error);
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        .error-item strong {
+            color: var(--color-error);
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        .success-message {
+            background: rgba(34, 197, 94, 0.1);
+            border-left: 3px solid var(--color-success);
+            padding: 1rem;
+            border-radius: 4px;
+            margin-top: 1.5rem;
+            display: none;
+        }
+
+        .download-link {
+            display: inline-block;
+            background: var(--color-success);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            text-decoration: none;
+            margin-top: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .download-link:hover {
+            background: #16a34a;
+            transform: translateY(-2px);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .stat-box {
+            background: var(--color-bg-elevated);
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--color-primary);
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--color-text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .warning-box {
+            background: rgba(245, 158, 11, 0.1);
+            border-left: 3px solid var(--color-warning);
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📸 Wedding Photo Extractor</h1>
+        <p class="subtitle">Extract specific photos from your wedding collection using filename labels</p>
+
+        <div class="card">
+            <h2>Step 1: Upload Photos</h2>
+            <div class="upload-zone" id="uploadZone">
+                <div class="upload-icon">📁</div>
+                <p><strong>Click to select files</strong> or drag and drop</p>
+                <p class="hint">Select all wedding photos at once (supports 15-20 MB per file)</p>
+            </div>
+            <input type="file" id="fileInput" multiple accept="image/*">
+            <div id="fileCount" class="file-count" style="display: none;">
+                <strong>0</strong> photos uploaded
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Step 2: Enter Photo Labels</h2>
+            <p class="hint" style="margin-bottom: 0.75rem;">Enter the last 4 digits of desired photo filenames (e.g., for DSC09901, enter 9901)</p>
+            <textarea id="labelsInput" placeholder="9901, 9905, 1023&#10;9912&#10;1045 1067 1089"></textarea>
+            <p class="hint">Separate labels with commas, spaces, or new lines</p>
+        </div>
+
+        <div class="card">
+            <h2>Step 3: Extract &amp; Download</h2>
+            <button id="extractBtn" disabled>Extract &amp; Download ZIP</button>
+            
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar-wrapper">
+                    <div class="progress-bar" id="progressBar">0%</div>
+                </div>
+                <div class="status-text" id="statusText">Initializing...</div>
+            </div>
+
+            <div class="success-message" id="successMessage">
+                <strong>✅ Extraction Complete!</strong>
+                <div class="stats" id="stats"></div>
+                <a href="#" class="download-link" id="downloadLink" style="display: none;">📥 Download ZIP File</a>
+            </div>
+
+            <div class="error-report" id="errorReport">
+                <div class="warning-box">
+                    <strong>⚠️ Some photos could not be extracted:</strong>
+                </div>
+                <div id="errorList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const uploadZone = document.getElementById('uploadZone');
+        const fileCount = document.getElementById('fileCount');
+        const labelsInput = document.getElementById('labelsInput');
+        const extractBtn = document.getElementById('extractBtn');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBar = document.getElementById('progressBar');
+        const statusText = document.getElementById('statusText');
+        const successMessage = document.getElementById('successMessage');
+        const errorReport = document.getElementById('errorReport');
+        const errorList = document.getElementById('errorList');
+        const downloadLink = document.getElementById('downloadLink');
+        const stats = document.getElementById('stats');
+
+        let uploadedFiles = [];
+
+        // Upload zone click handler
+        uploadZone.addEventListener('click', () => fileInput.click());
+
+        // Drag and drop handlers
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+            handleFiles(files);
+        });
+
+        // File input change handler
+        fileInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            handleFiles(files);
+        });
+
+        function handleFiles(files) {
+            uploadedFiles = files;
+            fileCount.style.display = 'block';
+            fileCount.innerHTML = `<strong>${files.length}</strong> photos uploaded`;
+            validateInputs();
+        }
+
+        // Labels input validation
+        labelsInput.addEventListener('input', validateInputs);
+
+        function validateInputs() {
+            const hasFiles = uploadedFiles.length > 0;
+            const hasLabels = labelsInput.value.trim().length > 0;
+            extractBtn.disabled = !(hasFiles && hasLabels);
+        }
+
+        // Extract button handler
+        extractBtn.addEventListener('click', async () => {
+            await extractPhotos();
+        });
+
+        async function extractPhotos() {
+            // Reset UI
+            progressContainer.style.display = 'block';
+            successMessage.style.display = 'none';
+            errorReport.style.display = 'none';
+            extractBtn.disabled = true;
+            downloadLink.style.display = 'none';
+
+            // Parse labels
+            const rawLabels = labelsInput.value;
+            const labels = rawLabels
+                .split(/[\s,]+/)
+                .map(l => l.trim())
+                .filter(l => l.length > 0);
+
+            updateStatus(`Parsing ${labels.length} labels...`);
+            updateProgress(5);
+
+            // Create filename lookup map
+            const fileMap = new Map();
+            uploadedFiles.forEach(file => {
+                fileMap.set(file.name.toLowerCase(), file);
+            });
+
+            updateStatus(`Processing ${uploadedFiles.length} photos...`);
+            updateProgress(10);
+
+            // Match files
+            const matchedFiles = [];
+            const errors = [];
+            const processedLabels = new Set();
+
+            for (let i = 0; i < labels.length; i++) {
+                const label = labels[i];
+                const progress = 10 + ((i / labels.length) * 40);
+                updateProgress(progress);
+                updateStatus(`Matching photos... ${i + 1} / ${labels.length}`);
+
+                // Skip duplicates
+                if (processedLabels.has(label)) {
+                    continue;
+                }
+                processedLabels.add(label);
+
+                // Find matching file
+                let found = false;
+                for (const [filename, file] of fileMap) {
+                    // Extract last 4 digits before extension
+                    const nameWithoutExt = filename.replace(/\.[^.]+$/, '');
+                    const last4 = nameWithoutExt.slice(-4);
+
+                    if (last4 === label) {
+                        try {
+                            // Validate file is readable
+                            const arrayBuffer = await file.arrayBuffer();
+                            if (arrayBuffer.byteLength > 0) {
+                                matchedFiles.push({
+                                    file: file,
+                                    label: label,
+                                    originalName: file.name
+                                });
+                                found = true;
+                                break;
+                            } else {
+                                errors.push({
+                                    label: label,
+                                    expectedName: `*${label}.*`,
+                                    reason: 'File is empty or corrupted'
+                                });
+                            }
+                        } catch (err) {
+                            errors.push({
+                                label: label,
+                                expectedName: file.name,
+                                reason: `File read error: ${err.message}`
+                            });
+                        }
+                        break;
+                    }
+                }
+
+                if (!found && errors.length === 0) {
+                    errors.push({
+                        label: label,
+                        expectedName: `*${label}.*`,
+                        reason: 'Photo not found in uploaded files'
+                    });
+                }
+
+                // Small delay to prevent browser freeze
+                if (i % 50 === 0) {
+                    await new Promise(resolve => setTimeout(resolve, 10));
+                }
+            }
+
+            if (matchedFiles.length === 0) {
+                updateStatus('No matching photos found!');
+                updateProgress(100);
+                extractBtn.disabled = false;
+                showErrors(errors);
+                return;
+            }
+
+            // Create ZIP file
+            updateStatus(`Creating ZIP file with ${matchedFiles.length} photos...`);
+            updateProgress(60);
+
+            const zip = new JSZip();
+
+            for (let i = 0; i < matchedFiles.length; i++) {
+                const { file, originalName } = matchedFiles[i];
+                const progress = 60 + ((i / matchedFiles.length) * 30);
+                updateProgress(progress);
+                updateStatus(`Adding to ZIP... ${i + 1} / ${matchedFiles.length}`);
+
+                try {
+                    // Add file to ZIP without compression (store only)
+                    zip.file(originalName, file, {
+                        compression: 'STORE',
+                        comment: `Original: ${originalName}`
+                    });
+                } catch (err) {
+                    errors.push({
+                        label: matchedFiles[i].label,
+                        expectedName: originalName,
+                        reason: `ZIP error: ${err.message}`
+                    });
+                }
+
+                // Prevent browser freeze
+                if (i % 20 === 0) {
+                    await new Promise(resolve => setTimeout(resolve, 10));
+                }
+            }
+
+            updateStatus('Generating ZIP file...');
+            updateProgress(95);
+
+            try {
+                // Generate ZIP blob
+                const blob = await zip.generateAsync({
+                    type: 'blob',
+                    compression: 'STORE',
+                    streamFiles: true
+                }, (metadata) => {
+                    const percent = Math.round(metadata.percent);
+                    updateStatus(`Finalizing ZIP... ${percent}%`);
+                });
+
+                updateProgress(100);
+                updateStatus('Complete!');
+
+                // Create download link
+                const url = URL.createObjectURL(blob);
+                downloadLink.href = url;
+                downloadLink.download = `wedding_photos_${Date.now()}.zip`;
+                downloadLink.style.display = 'inline-block';
+
+                // Show success message
+                successMessage.style.display = 'block';
+                
+                // Display stats
+                const totalRequested = processedLabels.size;
+                const totalMatched = matchedFiles.length;
+                const totalErrors = errors.length;
+                const zipSizeMB = (blob.size / (1024 * 1024)).toFixed(2);
+
+                stats.innerHTML = `
+                    <div class="stat-box">
+                        <div class="stat-number">${totalRequested}</div>
+                        <div class="stat-label">Requested</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number">${totalMatched}</div>
+                        <div class="stat-label">Extracted</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number">${totalErrors}</div>
+                        <div class="stat-label">Errors</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number">${zipSizeMB} MB</div>
+                        <div class="stat-label">ZIP Size</div>
+                    </div>
+                `;
+
+                // Show errors if any
+                if (errors.length > 0) {
+                    showErrors(errors);
+                }
+
+                extractBtn.disabled = false;
+
+            } catch (err) {
+                updateStatus(`Error creating ZIP: ${err.message}`);
+                extractBtn.disabled = false;
+            }
+        }
+
+        function updateProgress(percent) {
+            progressBar.style.width = `${percent}%`;
+            progressBar.textContent = `${Math.round(percent)}%`;
+        }
+
+        function updateStatus(text) {
+            statusText.textContent = text;
+        }
+
+        function showErrors(errors) {
+            if (errors.length === 0) return;
+
+            errorReport.style.display = 'block';
+            errorList.innerHTML = errors.map(err => `
+                <div class="error-item">
+                    <strong>Label: ${err.label}</strong>
+                    <div>Expected: ${err.expectedName}</div>
+                    <div>Reason: ${err.reason}</div>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
